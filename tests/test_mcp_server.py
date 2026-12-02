@@ -125,3 +125,10 @@ def test_cli_mcp_server_command_exists():
     result = runner.invoke(app, ["mcp-server", "--help"])
     assert result.exit_code == 0
     assert "stdio" in result.output.lower()
+
+
+def test_server_reports_bb_cli_version_not_mcp_library_version():
+    import bb.mcp.server as srv
+    from bb import __version__
+    opts = srv.mcp._mcp_server.create_initialization_options()
+    assert opts.server_version == __version__

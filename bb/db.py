@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -9,6 +10,12 @@ from bb.adapters.base import Announcement, Deadline, GradeItem
 from bb.changes import Change, diff_deadline, diff_grade
 
 BB_DIR = Path.home() / ".bb"
+
+
+def search_tokens(query: str | None) -> list[str]:
+    """Split a search into lowercase letter runs and digit runs: 'Quiz#5' → ['quiz', '5']."""
+    return re.findall(r"[^\W\d_]+|\d+", (query or "").lower())
+
 
 MIGRATION_1 = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -272,9 +279,17 @@ class Database:
         ).fetchone()[0]
 
     def get_recent_announcements(
-        self, limit: int = 20, unread_only: bool = False, course: str | None = None
+        self,
+        limit: int = 20,
+        unread_only: bool = False,
+        course: str | None = None,
+        query: str | None = None,
     ) -> list[Announcement]:
-        """Return the most recent announcements, newest first. Filters run before LIMIT."""
+        """Return the most recent announcements, newest first. Filters run before LIMIT.
+
+        query keeps only announcements whose title or body holds every keyword
+        ('quiz5' and 'Quiz #5' both become quiz + 5); title matches sort first.
+        """
         clauses: list[str] = []
         params: list[object] = []
         if unread_only:
@@ -282,11 +297,18 @@ class Database:
         if course:
             clauses.append("UPPER(course) = UPPER(?)")
             params.append(course)
+        patterns = [f"%{t}%" for t in search_tokens(query)]
+        for p in patterns:
+            clauses.append("(title LIKE ? OR body LIKE ?)")
+            params += [p, p]
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        order = "posted_at DESC"
+        if patterns:  # a bare "0 DESC" would be read as a column number, so only when needed
+            order = " + ".join(["(title LIKE ?)"] * len(patterns)) + " DESC, " + order
         rows = self._conn.execute(
             "SELECT id, course, title, body, posted_at, read_at FROM announcements"
-            f"{where} ORDER BY posted_at DESC LIMIT ?",
-            (*params, limit),
+            f"{where} ORDER BY {order} LIMIT ?",
+            (*params, *patterns, limit),
         ).fetchall()
         return [
             Announcement(

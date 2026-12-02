@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
+from bb import __version__
 from bb.tools import TOOL_REGISTRY
 
 # log_level="WARNING" suppresses FastMCP's own INFO noise to stderr.
 # stdout stays clean — MCP JSON-RPC protocol uses it exclusively.
 mcp = FastMCP("bb-cli", log_level="WARNING")
+# FastMCP takes no version argument; unset, serverInfo reports the mcp library's version.
+mcp._mcp_server.version = __version__
 
 for _name, _fn in TOOL_REGISTRY.items():
     mcp.add_tool(_fn, name=_name)

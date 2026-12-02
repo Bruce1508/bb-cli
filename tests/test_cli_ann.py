@@ -232,3 +232,21 @@ def test_ann_shows_stored_html_entities_decoded(tmp_path):
     result = _invoke(tmp_path)
     assert "&nbsp;" not in result.output
     assert "this week. This means" in result.output
+
+
+def test_ann_search_filters_by_keywords(tmp_path):
+    _seed_announcements(tmp_path, [
+        _make_announcement(id="a1", title="Quiz#5 - Reminder"),
+        _make_announcement(id="a2", title="Lab 7 posted"),
+    ])
+    result = _invoke(tmp_path, "--search", "quiz 5")
+    assert result.exit_code == 0
+    assert "Quiz#5" in result.output
+    assert "Lab 7" not in result.output
+
+
+def test_ann_search_with_no_match_says_so(tmp_path):
+    _seed_announcements(tmp_path, [_make_announcement()])
+    result = _invoke(tmp_path, "-s", "[bold]final")
+    assert result.exit_code == 0
+    assert "No announcements matching '[bold]final'" in result.output
