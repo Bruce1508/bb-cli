@@ -207,7 +207,7 @@ Example configuration for clients using the standard `mcpServers` format:
 | `bb import-ical <URL>` | Import and remember an iCal deadline feed |
 | `bb due` | Show upcoming deadlines with urgency indicators |
 | `bb grades` | Show scores and submission states |
-| `bb ann` | Show recent or unread announcements |
+| `bb ann` | Show recent or unread announcements; `--search "quiz 5"` finds them by topic |
 | `bb changes` | Show moved deadlines and posted or changed grades |
 | `bb status` | Inspect session health, database counts, and recent syncs |
 | `bb course <COURSE>` | Browse a cached or freshly scraped course tree |

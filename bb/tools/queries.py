@@ -105,19 +105,27 @@ _READ_CHUNK = 8000  # chars per read_file_content page
 
 
 def get_announcements(
-    course: str | None = None, unread: bool = False, limit: int = 15
+    course: str | None = None,
+    unread: bool = False,
+    limit: int = 15,
+    query: str | None = None,
 ) -> list[dict]:
     """Return recent announcements, including what they actually say (body).
 
     Use this tool when the student asks about announcements, course updates,
     news, 'what's new in my courses', or what a professor said about something
     (exam dates, room changes, cancelled classes) — read the body to answer.
+    When the question is about a specific topic ('quiz 5', 'midterm', 'room change'),
+    pass it as query so older announcements on that topic are found too.
 
     Args:
         course: Specific course code to filter by (e.g. 'BTI325'). Omit or pass
             None to get announcements for ALL courses. Do NOT pass 'all' — pass None.
-        unread: If True, return only announcements the student has not opened yet.
+        unread: Only True when the student explicitly asks for unread or new
+            announcements; otherwise leave False, or already-read ones are hidden.
         limit: Maximum number of announcements (default 15).
+        query: Topic keywords to search titles and bodies for, e.g. 'quiz 5' or
+            'midterm'. Every word must appear. Omit to get the latest announcements.
     """
     BB_DIR = _config_module.BB_DIR
     limit = max(1, min(limit, 30))
@@ -126,7 +134,7 @@ def get_announcements(
         with Database(BB_DIR / "bb.db") as db:
             db.setup()
             announcements = db.get_recent_announcements(
-                limit=limit, unread_only=unread, course=course
+                limit=limit, unread_only=unread, course=course, query=query
             )
     except Exception:
         return []

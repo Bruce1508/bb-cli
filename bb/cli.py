@@ -919,16 +919,24 @@ def grades(
 def ann(
     limit: int = typer.Option(20, "--limit", "-n", help="Number of announcements to show"),
     unread: bool = typer.Option(False, "--unread", help="Show only unread announcements"),
+    search: str | None = typer.Option(
+        None, "--search", "-s", help="Only announcements mentioning every word, e.g. 'quiz 5'"
+    ),
 ) -> None:
     """Show recent announcements."""
     _warn_if_session_stale()
     BB_DIR = _config_module.BB_DIR
     with Database(BB_DIR / "bb.db") as db:
         db.setup()
-        announcements = db.get_recent_announcements(limit=limit, unread_only=unread)
+        announcements = db.get_recent_announcements(
+            limit=limit, unread_only=unread, query=search
+        )
 
         if not announcements:
-            msg = "No unread announcements." if unread else "No announcements found."
+            if search:
+                msg = f"No announcements matching '{escape(search)}'."
+            else:
+                msg = "No unread announcements." if unread else "No announcements found."
             console.print(msg)
             return
 

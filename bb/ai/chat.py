@@ -65,9 +65,32 @@ def _tool_description(fn: object) -> str:
     return " ".join(ln for ln in lines if ln).strip()
 
 
+def _arg_descriptions(fn: object) -> dict[str, str]:
+    """Map each parameter in a Google-style 'Args:' section to its description."""
+    lines = (inspect.getdoc(fn) or "").splitlines()
+    if "Args:" not in lines:
+        return {}
+    descs: dict[str, str] = {}
+    current: str | None = None
+    arg_indent: int | None = None
+    for line in lines[lines.index("Args:") + 1:]:
+        if line and not line[0].isspace():
+            break
+        indent = len(line) - len(line.lstrip())
+        match = re.match(r"(\w+)(?: \([^)]*\))?:\s*(.*)", line.strip())
+        if match and indent == (arg_indent or indent):
+            arg_indent = indent
+            current = match.group(1)
+            descs[current] = match.group(2)
+        elif current and line.strip():
+            descs[current] += " " + line.strip()
+    return descs
+
+
 def _build_props(fn: object) -> tuple[dict, list[str]]:
     """Return (properties_dict, required_list) from function signature."""
     sig = inspect.signature(fn)  # type: ignore[arg-type]
+    descs = _arg_descriptions(fn)
     props: dict = {}
     required: list[str] = []
     for pname, param in sig.parameters.items():
@@ -77,6 +100,8 @@ def _build_props(fn: object) -> tuple[dict, list[str]]:
         if ann is inspect.Parameter.empty:
             ann = str
         props[pname] = {"type": _json_type(ann)}
+        if pname in descs:
+            props[pname]["description"] = descs[pname]
         if param.default is inspect.Parameter.empty:
             required.append(pname)
     return props, required
