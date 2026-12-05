@@ -63,3 +63,13 @@ def test_ci_workflow_has_required_steps():
     assert "ruff check" in content, "CI must run ruff check"
     assert "pytest" in content, "CI must run pytest"
     assert "uv build" in content, "CI must run uv build"
+
+
+def test_package_version_matches_pyproject():
+    """bb.__version__ (shown by `bb version` and MCP) must match the wheel version in pyproject.toml."""
+    from bb import __version__
+
+    data = tomllib.loads((_ROOT / "pyproject.toml").read_text())
+    assert __version__ == data["project"]["version"], (
+        "Bump bb/__init__.py and pyproject.toml together"
+    )
