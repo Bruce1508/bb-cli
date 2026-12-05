@@ -67,6 +67,8 @@ Use `.claude/context/` for project memory, `.claude/skills/` for repeatable work
 - **NEVER commit `docs/` or `tasks/`** — internal planning files (specs, plans, brainstorming). They are in `.gitignore`. If `git add` warns "ignored file", stop immediately — never force-add.
 - **`git filter-repo` removes remote** — after running it, always re-add: `git remote add origin git@github.com:Bruce1508/bb-cli.git`
 - **Force push only after intentional history rewrite** — use `git push --force origin main` only after `git filter-repo`. Normal pushes use `--force-with-lease`.
+- **Split each PR into small per-layer commits** — order: db → tool → chat → CLI → MCP → tests/docs. Every commit must pass `uv run pytest tests/ -q` on its own.
+- **Merge with rebase, not squash** — `gh pr merge <n> --rebase --delete-branch --match-head-commit <sha>`, where `<sha>` is the commit CI and review checked. Never rewrite `main` to split an already-merged PR.
 
 ## Python / Testing Gotchas (learned Day 8–9)
 
